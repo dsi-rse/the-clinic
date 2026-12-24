@@ -38,6 +38,7 @@ Important notes:
 - Running plain `make` currently executes the first Makefile target, `build`. It does **not** start the site.
 - `make serve` runs `bundle exec jekyll serve --safe --livereload --host 0.0.0.0`.
 - `make projects` depends on `make validate`.
+- After the `Gemfile` changes, run `make clean` before `make serve`. Gems are cached in a Docker volume that rebuilding the image does not update, so old gems cause errors like `Could not find gem ... in locally installed gems`.
 
 ### Build Flow
 
