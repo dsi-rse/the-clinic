@@ -115,9 +115,9 @@ Create or reuse a key on your local computer and add its public key to GitHub.
 
 <div data-work-location="cluster" hidden markdown="1">
 
-Set up both connections: **your computer → cluster**, then **cluster → GitHub**. The guide tells you where to create each key and run each command.
+You use **one key**, created on your own computer, for both GitHub and the cluster. Add its public key to GitHub and to your cluster account. When you connect, SSH agent forwarding lets Git on the cluster use the key loaded on your computer, so the private key never leaves your computer.
 
-**Check:** Log in to the cluster with your local key, then run the GitHub check on the cluster using your cluster key.
+**Check:** Run the GitHub check on your computer, then log in to the cluster and run `ssh-add -l` and the GitHub check there too.
 
 </div>
 

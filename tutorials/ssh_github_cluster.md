@@ -25,14 +25,14 @@ Already set up? Run `ssh -T git@github.com` in your local project terminal. If i
 
 <div data-work-location="cluster" hidden markdown="1">
 
-You need **two separate keys**, one for each connection:
+You need **one key**, created on your own computer, for both connections:
 
-| Connection | Create the key on | Add the public key to |
-| --- | --- | --- |
-| Your computer → DSI cluster | Your local computer | Your cluster account |
-| DSI cluster → GitHub | The cluster | Your GitHub account |
+| Connection | Add your local public key to |
+| --- | --- |
+| Your computer → GitHub, and DSI cluster → GitHub | Your GitHub account |
+| Your computer → DSI cluster | Your cluster account |
 
-Your local private key stays on your computer; your cluster private key stays on the cluster. Your cluster home directory is shared across login and compute nodes, so you create the cluster key only once.
+When you connect to the cluster, **SSH agent forwarding** lets Git on the cluster use the key loaded in your computer's SSH agent. Your private key stays on your computer; you do not create a key on the cluster.
 
 Your mentor or TA must arrange a cluster account and access to compute nodes. You need your **CNetID** for these steps.
 
@@ -112,8 +112,6 @@ Return to **ordinary PowerShell** to load your key and print your **local public
 
 **Check:** Run `ssh-add -l` in your local terminal. It should list your key. If the agent has no identities in a later session, load your key with `ssh-add` again. See [GitHub's key and agent guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) for details.
 
-<div data-work-location="local" hidden markdown="1">
-
 <h2 id="2-add-the-public-key-to-github">2. Local computer: connect to GitHub</h2>
 
 {% include github-ssh.md location="local" title="clinic laptop" %}
@@ -127,6 +125,8 @@ Host github.com
   IdentitiesOnly yes
 ```
 
+<div data-work-location="local" hidden markdown="1">
+
 <div data-platform="windows" hidden markdown="1">
 
 Run this check in **Ubuntu** too, since that is where you will use Git. If you need the custom-name entry, add it to Ubuntu's `~/.ssh/config` as well.
@@ -139,7 +139,7 @@ Return to the [computer setup checklist](./clinic-computer-setup.md#3-clone-your
 
 <div data-work-location="cluster" hidden markdown="1">
 
-<h2 id="3-configure-cluster-access-if-needed">2. Local computer: authorize cluster access</h2>
+<h2 id="3-configure-cluster-access-if-needed">3. Local computer: authorize cluster access</h2>
 
 **Stay on your local computer.** In your local terminal, open your **local** SSH config in VS Code:
 
@@ -151,20 +151,20 @@ Create the file if it does not exist. Update existing cluster entries, or add th
 Host fe.ds
   HostName login.ds.uchicago.edu
   IdentityFile ~/.ssh/id_ed25519
-  ForwardAgent no
+  ForwardAgent yes
   User YOUR_CNET
 
 Host *.ds !fe.ds
   HostName %h.uchicago.edu
   IdentityFile ~/.ssh/id_ed25519
-  ForwardAgent no
+  ForwardAgent yes
   User YOUR_CNET
   ProxyJump fe.ds
 ```
 
-`fe.ds` is your nickname for the login load balancer. The second block lets you reach an allocated compute node through it, using a name such as `g007.ds`. This setup uses the cluster's own key for GitHub.
+`fe.ds` is your nickname for the login load balancer. The second block lets you reach an allocated compute node through it, using a name such as `g007.ds`. `ForwardAgent yes` makes the key loaded in your local SSH agent available on the cluster, including on compute nodes, so Git there can authenticate to GitHub without a copy of your private key.
 
-**Existing users:** Change a retired `fe01.ds.uchicago.edu`, `fe02.ds.uchicago.edu`, or `fe03.ds.uchicago.edu` hostname to the `HostName` shown above, and change `ForwardAgent yes` to `ForwardAgent no` in these entries. Keep your existing key path and username. See the [current login node policy](https://cluster-policy.ds.uchicago.edu/using-the-cluster/login-nodes/).
+**Existing users:** Change a retired `fe01.ds.uchicago.edu`, `fe02.ds.uchicago.edu`, or `fe03.ds.uchicago.edu` hostname to the `HostName` shown above, and make sure both entries say `ForwardAgent yes`. Keep your existing key path and username. See the [current login node policy](https://cluster-policy.ds.uchicago.edu/using-the-cluster/login-nodes/).
 
 From your **local terminal**, send your **local public key** to the cluster. This command asks for your cluster account password and adds the key to the cluster's `authorized_keys` file.
 
@@ -180,7 +180,7 @@ From your **local terminal**, send your **local public key** to the cluster. Thi
 
 </div>
 
-<h2 id="4-verify-cluster-access">3. Local computer: log in to the cluster</h2>
+<h2 id="4-verify-cluster-access">4. Local computer: log in to the cluster</h2>
 
 In your **local terminal**, run:
 
@@ -190,36 +190,19 @@ You should connect without entering your cluster account password; your key pass
 
 **Keep this SSH session open. The remaining commands run on the cluster.** If the connection fails, see [cluster troubleshooting](./troubleshooting.md#troubleshooting-cluster) or ask your TA.
 
-<h2 id="create-cluster-github-key">4. Cluster: create your GitHub key</h2>
+<h2 id="check-github-from-cluster">5. Cluster: check GitHub access</h2>
 
-**Run these commands in the cluster terminal you just opened.** Check for existing keys:
+**Run these commands in the cluster terminal you just opened.** First check that your local key was forwarded:
 
-    mkdir -p ~/.ssh
-    chmod 700 ~/.ssh
-    ls ~/.ssh
+    ssh-add -l
 
-If you already have a cluster key that authenticates to GitHub, reuse it and substitute its filename below. Otherwise, create a **new key on the cluster**:
+It should list the same key as `ssh-add -l` on your computer. Then test GitHub from the cluster:
 
-    ssh-keygen -t ed25519 -C "YOUR_GITHUB_EMAIL" -f ~/.ssh/id_ed25519_github
+    ssh -T git@github.com
 
-Choose a passphrase. If that filename already exists, stop and check it rather than overwriting it. These files stay in your cluster home directory.
+Expect the same greeting with your GitHub username that you saw on your computer.
 
-Print your **cluster public key**:
-
-    cat ~/.ssh/id_ed25519_github.pub
-
-<h2 id="connect-cluster-to-github">5. Cluster: connect to GitHub</h2>
-
-Back in the **cluster terminal**, open the cluster's `~/.ssh/config` in a text editor. For example, run `nano ~/.ssh/config`; use **Ctrl+O**, then **Enter** to save, and **Ctrl+X** to exit. Add or update this entry before any `Host *` block:
-
-```
-Host github.com
-  User git
-  IdentityFile ~/.ssh/id_ed25519_github
-  IdentitiesOnly yes
-```
-
-{% include github-ssh.md location="cluster" title="DSI cluster" %}
+If `ssh-add -l` on the cluster says the agent has no identities or that it could not open a connection to your authentication agent, run `exit`, then on your computer check that `ssh-add -l` lists your key (load it again with `ssh-add` if not) and that both `Host` entries in your local config say `ForwardAgent yes`. Then log in again. See [troubleshooting](./troubleshooting.md#error-gitgithubcom-permission-denied-publickey-fatal-could-not-read-from-remote-repository) for more help.
 
 **Both connections are ready:** you can log in from your computer to the cluster, and Git running on the cluster can authenticate to GitHub. Run `exit` to return to your local computer.
 
