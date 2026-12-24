@@ -18,6 +18,16 @@ You need to have access to a command line terminal for many of the tools that ar
 
 On Windows machines you will need to install _Windows Subsystem for Linux_ ("WSL") and Ubuntu. To do this, follow the instructions [here](https://learn.microsoft.com/en-us/windows/wsl/install). **Importantly** windows has a terminal called PowerShell which _is not_ the same as a unix terminal. If you aren't sure which one you are running, the windows version's prompt will generally looks something like `C:\`.
 
+### Windows / WSL rules
+
+Most Windows setup problems we see come from mixing up the Windows side and the Linux (WSL) side of your computer. Follow these rules:
+
+- **Use Windows Terminal.** It is installed by default on Windows 11; on Windows 10, install it from the [Microsoft Store](https://aka.ms/terminal). Open Ubuntu as a tab from the dropdown arrow next to your tabs. Use this instead of the standalone "Ubuntu" app or a plain PowerShell window, so you can easily tell (and switch between) PowerShell and Ubuntu.
+- **Create exactly one Linux user.** The first time Ubuntu starts it asks you for a username and password. That user is the one you use for everything. Do not create additional users afterwards (for example with `adduser`) and do not work as `root`. If your prompt starts with `root@`, follow the [troubleshooting instructions](./troubleshooting.md#troubleshooting-wsl) rather than making a new user.
+- **Keep your repositories in Linux.** Clone project repositories into your Linux home directory (`/home/YOUR_WSL_USERNAME`), not into your Windows folders (`C:\Users\...`, which shows up in WSL as `/mnt/c/Users/...`). Code under `/mnt/c` is very slow from WSL and causes permission and line-ending problems. (Box data is the one exception; see [section 9](#9-box).)
+- **Open Linux files with Linux tools.** Open projects in VS Code from an Ubuntu terminal by running `code .` inside the project folder. The bottom left corner of VS Code should then say **WSL: Ubuntu**. Do not open your WSL repository through a Windows path (such as `\\wsl$\...` or `\\wsl.localhost\...`) in a Windows VS Code window, and do not edit a repository that lives on the Windows side from an Ubuntu terminal or a WSL VS Code window.
+- **Check where you are.** In an Ubuntu terminal, `pwd` should print a path starting with `/home/`, not `/mnt/c/`. In PowerShell, the prompt starts with `PS C:\`.
+
 **Verification:** Make sure that you can open your terminal app and type in the following without getting an error:
 
     /bin/bash --version
@@ -41,7 +51,9 @@ Additionally, open File Explorer, scroll to the bottom left, select 'Linux', 'Ub
 
 Our default IDE is Visual Studio Code. For both PC and Macs you need to follow the link [here](https://code.visualstudio.com/download). 
 
-**Verification:** Make sure that you can open Visual Studio Code and can open and save a file.
+On Windows, install VS Code on Windows (not inside Ubuntu), then install the **WSL** extension from the Extensions panel. This is what lets VS Code open projects that live in WSL.
+
+**Verification:** Make sure that you can open Visual Studio Code and can open and save a file. On Windows, also run `code .` from an Ubuntu terminal and confirm the bottom left corner of the new VS Code window says **WSL: Ubuntu**.
 
 ## 3. Terminal based git
 
@@ -57,11 +69,19 @@ More information on git can be found [here](https://git-scm.com/book/en/v2/Getti
 
 On Mac you should install [docker desktop](https://docs.docker.com/desktop/) which is relatively straightforward to install. 
 
-On Windows you will need to follow the instructions [here](https://docs.docker.com/desktop/windows/wsl/) for how to install docker on WSL.
+On Windows you will need to follow the instructions [here](https://docs.docker.com/desktop/windows/wsl/) for how to install docker on WSL. Install Docker Desktop on Windows (not inside Ubuntu). Then, in Docker Desktop, check **both** of these settings and click **Apply & restart**:
 
-**Verification:** Open up your terminal and type in the following command. If it returns without an error then Docker is installed.
+1. **Settings → General → Use the WSL 2 based engine** is checked.
+2. **Settings → Resources → WSL Integration**: the toggle next to **Ubuntu** is turned on. This is a separate switch below the "Enable integration with my default WSL distro" checkbox, and it is easy to miss.
+
+**Docker Desktop must be running** whenever you use Docker, on both Mac and Windows. Open the Docker Desktop app and check that the bottom left corner says the engine is running. On Windows you can also run `wsl -l -v` in PowerShell; you should see `docker-desktop` listed as `Running`.
+
+**Verification:** Open up your terminal (Ubuntu on Windows) and type in the following commands:
 
     docker --version
+    docker run --rm hello-world
+
+The first prints the installed version. The second should print a message starting with `Hello from Docker!`. `docker --version` alone is not enough: it works even when the Docker engine is not running. If the second command says it cannot connect to the Docker daemon, see [troubleshooting](./troubleshooting.md#error-cannot-connect-to-the-docker-daemon-or-docker-command-not-found-in-wsl).
 
 
 ## 5. Make
@@ -93,6 +113,17 @@ We will use SSH keys to authenticate to github and (if applicable) the DSI Clust
     ssh -T git@github.com
 
 If this returns your username and something to the effect of `You've Successfully Authenticated` then it has worked. 
+
+On Windows, run this check in Ubuntu, since that is where you will use git. Your Windows and Ubuntu SSH setups are separate; the SSH instructions cover copying your key from Windows into Ubuntu.
+
+If you gave your key a custom name (anything other than the defaults such as `id_ed25519`), `ssh -T git@github.com` will not find it on its own, even if `git` commands seem to work. Add the following to `~/.ssh/config`, replacing `KEYNAME` with your key's file name:
+
+    Host github.com
+      User git
+      IdentityFile ~/.ssh/KEYNAME
+      IdentitiesOnly yes
+
+When you are done with SSH setup, run `cd ~` to leave the `~/.ssh` directory. Never clone repositories or create project files inside `~/.ssh`.
 
 ## 7. Python Interpreter
 
@@ -132,7 +163,7 @@ The University is providing access to Claude Enterprise accounts. Please [see th
 
 ## 9. Box
 
-We use Box for large file storage on many projects. Data that is too large to commit lives in a shared Box folder, and your project reads it through a `DATA_DIR` path set in the project's `.env` file rather than keeping the data in the repository. You can use your CNET to access your [university account here](https://uchicago.account.box.com/login).
+We use Box for large file storage on many projects. Data that is too large to commit lives in a shared Box folder, and your project reads it through a `DATA_DIR` path set in the project's `.env` file rather than keeping the data in the repository (see [large file storage](./large_file_storage.md)). Your mentor or TA will tell you which Box folder your project uses. You can use your CNET to access your [university account here](https://uchicago.account.box.com/login).
 
 You need **Box Drive**, not just the website, so that your code -- and the Docker container it runs in -- can open Box files like ordinary files. Download it [here](https://www.box.com/resources/downloads) and sign in with your CNET.
 
@@ -179,23 +210,39 @@ After this, to verify that you have access to the cluster, type in the following
 
     srun -p general --pty /bin/bash
 
-If the above command works then you should see something like `CNET@g007:~$` as the prompt. NOTE: you may get the error `srun: error: Lookup failed: Unknown host`, but you can ignore it. If you are NOT properly set up you will see `srun: error: Unable to allocate resources: Invalid account or account/partition combination specified`.
+If the above command works then you should see something like `CNET@g007:~$` as the prompt. NOTE: you may get the error `srun: error: Lookup failed: Unknown host`, but you can ignore it.
 
 _Make sure to type in `exit` when you are done!_
 
+**Not added to a Slurm account yet?** If `srun` instead fails with `srun: error: Unable to allocate resources: Invalid account or account/partition combination specified`, check the following on the login node:
+
+    sinfo
+
+If `ssh fe.ds` worked and `sinfo` prints a table of partitions (such as `general`), your cluster account and SSH keys are set up correctly. You just have not been added to a Slurm account yet, so you cannot request resources. **This is okay and counts as completing this step.** Let your TA know, and clinic staff will add you to your project's Slurm account. If `ssh fe.ds` or `sinfo` fails, your setup is not complete; see [cluster troubleshooting](./troubleshooting.md#troubleshooting-cluster).
+
 ## 11. GitHub Repository Cloned
 
-You should have your GitHub repository cloned to the correct location(s).
+You should have your GitHub repository cloned to the correct location(s). Copy the **SSH** URL from the green **Code** button on GitHub, then clone from your home directory (or a folder inside it):
+
+    cd ~
+    git clone YOUR_REPOSITORY_SSH_URL
+
+Do not clone inside `~/.ssh`, and on Windows do not clone into a Windows folder under `/mnt/c`.
 
 **Verification:** Open your GitHub repository in VS Code. 
 - If your project uses a devcontainer for Docker, it should be in the devcontainer extension. 
-- If you use Windows, your project should be located in the WSL filesystem.
+- If you use Windows, your project should be located in the WSL filesystem (a path starting with `/home/`), and VS Code should say **WSL: Ubuntu** in the bottom left.
 - If you are using the cluster, your repository should be cloned on the cluster.
-
-**Verification:** Log into Box with your CNetID in a browser and open your project's folder.
 
 ## 12. Git and GitHub Workflow
 
-Clinic work is submitted as pull requests, so you need to be comfortable with the basic branch-commit-push-PR loop before week two.
+Clinic work is submitted as pull requests, so you need to be comfortable with the basic branch-commit-push-PR loop before week two. You will practice it by adding your name to your project's README.
 
-**Verification:** In your project repository, check out a new branch, make a trivial commit, push the branch, and open a pull request. If any step of that is unfamiliar, work through [this Git branching tutorial](https://learngitbranching.js.org/?locale=en_US) and ask your TA. 
+**Verification:** In your project repository:
+
+1. Create a new branch, for example `git checkout -b add-YOUR_NAME-contributor`.
+2. Open `README.md` and add your name under a `## Contributors` heading. If the heading does not exist yet, add it at the bottom of the file.
+3. Commit the change and push your branch to GitHub.
+4. Open a pull request into the main branch and request a review from your TA.
+
+If a teammate's pull request is merged first, yours may show a merge conflict, because you both edited the same list. That is good practice too: update your branch from `main`, keep both names, and push again. If any step of this is unfamiliar, work through [this Git branching tutorial](https://learngitbranching.js.org/?locale=en_US) and ask your TA.

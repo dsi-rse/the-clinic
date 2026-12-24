@@ -160,9 +160,11 @@ If ssh-agent was not running, please reboot and verify that it loads on start.
     * On Linux/Mac `cd ~/.ssh`
     * On Windows `cd C:\Users\YOUR_USERNAME\.ssh\`
 2. Use `ssh-keygen`, [instructions here](https://www.ssh.com/academy/ssh/keygen). Recommended: use `ssh-keygen -t ecdsa -b 521` or `ssh-keygen -t ed25519` to generate your key. 
-3. You will be prompted to enter a file name for the key. Give it an identifiable name, such as `dsi_cluster` and verify the file is in the  directory listed above. Otherwise you can click enter to accept the default suggestion. 
+3. You will be prompted to enter a file name for the key. We recommend pressing enter to accept the default suggestion (such as `id_ed25519`), because `ssh` finds default-named keys automatically. If you instead give it a custom name, such as `dsi_cluster`, you will need to tell ssh about it for GitHub (see [Step 5](#enabling-access-to-github)). Either way, verify the file is in the directory listed above. 
 4. You can _optionally_ add a password to your SSH key, though it is not required. As you type the password in, no text will appear on screen to keep your password length private from shoulder surfers. You will be asked to repeat it. Do not forget your password! Write it down, or ideally store it in a password manager.
 5. After running this there should be two files in the `.ssh` directory. A `KEYNAME` and `KEYNAME.pub` file will be created by this command. The file with the `.pub` extension is your public key and can be shared safely. The file with no extension is your private key and should never be shared. `KEYNAME` will either be the name you specified above or the the encryption type. 
+
+6. Return to your home directory (`cd ~` on Linux/Mac/WSL, `cd %USERPROFILE%` in the Windows Command Prompt). The `.ssh` directory is only for SSH files. Never clone repositories or create project files inside it.
 
 <table border="1">
  <tr>
@@ -189,7 +191,12 @@ The .ssh directory used on your normal Windows system and your WSL will be diffe
 
 1. Open a terminal in WSL.
 1. Make sure you have an .ssh folder in WSL: `mkdir -p ~/.ssh`. The `-p` means to ignore if the directory already exists.
-1. Copy keys from Windows to WSL with `cp -r /mnt/c/Users/YOUR_USERNAME/.ssh ~/.ssh`
+1. Copy each key pair from Windows to WSL, replacing `YOUR_WINDOWS_USERNAME` with your **Windows** account name (which may differ from your WSL username; run `ls /mnt/c/Users` to see it) and `KEYNAME` with your key's name:
+   ```
+   cp -i /mnt/c/Users/YOUR_WINDOWS_USERNAME/.ssh/KEYNAME ~/.ssh/
+   cp -i /mnt/c/Users/YOUR_WINDOWS_USERNAME/.ssh/KEYNAME.pub ~/.ssh/
+   ```
+   Do not copy the whole `.ssh` folder with `cp -r .../.ssh ~/.ssh`: because `~/.ssh` already exists, that puts your keys in `~/.ssh/.ssh/`, where ssh cannot find them. Also do not copy your Windows `config` file, since its Windows-style paths will not work in WSL.
 1. SSH keys should have special permissions (on a shared computer you wouldn't want other users to be able to read your private key!). Run `chmod 600 ~/.ssh/KEYNAME` and `chmod 644 ~/.ssh/KEYNAME.pub` for all the `KEYNAME`s you wish to use in WSL. 
 1. Run `chmod 700 ~/.ssh`. 
 
@@ -277,7 +284,15 @@ For a private key to work for authenticating, the service you are authenticating
 2. Copy your public key. Highlight and copy *the entire output*. `ctrl+c` may not work in terminal. `ctrl+shift+c` or right click may work. 
 3. Add the public key to GitHub. To give GitHub access to your public keys, go to [GitHub's ssh keys page](https://github.com/settings/keys). 
 4. Click 'New SSH key'. Give it a name relating to the machine it is stored on, like "windows laptop", or "linux desktop" and paste in the full contents of the public key.
-5. Verify your key was added. In terminal / command prompt, try `ssh -T git@github.com` it should respond with `Hi GITHUB_USERNAME! You've successfully authenticated, but GitHub does not provide shell access.` or something similar. 
+5. If your key has a custom name (not a default like `id_ed25519`), add the following to your `.ssh/config` file (see [Step 4](#step-4-cluster-save-ssh-configuration) for how to open it), replacing `PATH_TO_PRIVATE_KEY` as in Step 4:
+   ```
+   Host github.com
+     User git
+     IdentityFile PATH_TO_PRIVATE_KEY
+     IdentitiesOnly yes
+   ```
+   Without this, `ssh -T git@github.com` may fail to find your key even when `git` commands appear to work. On Windows, do this in both your Windows and WSL config files if you use both; in the WSL file (`~/.ssh/config`), use `~/.ssh/KEYNAME` as the path.
+6. Verify your key was added. In terminal / command prompt, try `ssh -T git@github.com` it should respond with `Hi GITHUB_USERNAME! You've successfully authenticated, but GitHub does not provide shell access.` or something similar. On Windows, run this in Ubuntu (WSL) as well, since that is where you will use git. 
 
 <table border="1">
   <tr>
