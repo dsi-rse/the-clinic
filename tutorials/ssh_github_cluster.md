@@ -40,7 +40,7 @@ Your mentor or TA must arrange a cluster account and access to compute nodes. Yo
 
 <h2 id="1-prepare-your-key">1. Local computer: prepare your key</h2>
 
-**Run these commands on your own computer.** These examples use `id_ed25519`. If you already have a working key, use its name and path throughout the local-computer steps. **Do not overwrite an existing key.**
+**Run these commands on your own computer.** These examples use `id_ed25519`. If you already have a working key, use its name and path throughout the local-computer steps; if its name is not a default such as `id_ed25519`, step 2 shows one extra setting you need. **Do not overwrite an existing key.**
 
 <div id="ssh-key-mac" data-platform="mac" hidden markdown="1">
 
@@ -118,9 +118,18 @@ Return to **ordinary PowerShell** to load your key and print your **local public
 
 {% include github-ssh.md location="local" title="clinic laptop" %}
 
+**Custom key name?** If your key is not named a default such as `id_ed25519`, `ssh -T git@github.com` will not find it on its own, even if `git` commands seem to work. Open your local SSH config with `code "$HOME/.ssh/config"`, add this entry before any `Host *` block (replacing `KEYNAME`), and run the test again:
+
+```
+Host github.com
+  User git
+  IdentityFile ~/.ssh/KEYNAME
+  IdentitiesOnly yes
+```
+
 <div data-platform="windows" hidden markdown="1">
 
-Run this check in **Ubuntu** too, since that is where you will use Git.
+Run this check in **Ubuntu** too, since that is where you will use Git. If you need the custom-name entry, add it to Ubuntu's `~/.ssh/config` as well.
 
 </div>
 

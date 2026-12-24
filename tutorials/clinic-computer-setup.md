@@ -5,7 +5,7 @@ tutorial_choices: true
 
 # Computer setup for Data Science Clinic
 
-Complete this checklist in **week one**. Ask your TA about anything that fails; incomplete setup can affect your grade. Clinic staff support the tools listed here.
+Complete this checklist in **week one** and escalate anything that does not work to your TA. Do not let a broken setup carry into week two: each week that you fail to complete your tasks and push assigned coding tasks will give you a grade of 0. Clinic staff support the tools listed here.
 
 Choose your **operating system** and **where you will work** to reveal your checklist. Ask your mentor if you are unsure whether your project uses the cluster. You can change either selection below.
 
@@ -38,19 +38,21 @@ On **Mac**, open VS Code's command palette and run **Shell Command: Install 'cod
 
 <div data-work-location="cluster" hidden markdown="1">
 
-Use **PowerShell** for commands on your own computer. Check that `code --version` works. The SSH guide in step 2 covers installing SSH.
+Use **PowerShell** for commands on your own computer. We recommend opening it in **Windows Terminal**, which is installed by default on Windows 11 (on Windows 10, install it from the [Microsoft Store](https://aka.ms/terminal)). Check that `code --version` works. The SSH guide in step 2 covers installing SSH.
 
 </div>
 
 <div data-work-location="local" hidden markdown="1">
 
-Use **PowerShell** to install Windows tools and **Ubuntu (WSL)** for project commands. These are different shells.
+Use **PowerShell** to install Windows tools and **Ubuntu (WSL)** for project commands. These are different shells with separate files and settings, and most Windows setup problems come from mixing them up.
+
+Use **Windows Terminal** for both. It is installed by default on Windows 11; on Windows 10, install it from the [Microsoft Store](https://aka.ms/terminal). Open PowerShell or Ubuntu as tabs from the dropdown arrow next to your tabs, rather than using the standalone Ubuntu app. A PowerShell prompt starts with `PS C:\`; an Ubuntu prompt looks like `YOUR_LINUX_USERNAME@...:~$`.
 
 1. [Install WSL and Ubuntu](https://learn.microsoft.com/en-us/windows/wsl/install). In **PowerShell as administrator**, run:
 
        wsl --install
 
-   Restart when prompted. Open **Ubuntu** from the Start menu and create a Linux username and password.
+   Restart when prompted. Open **Ubuntu** and create a Linux username and password when asked. This is the only Linux user you need: do not create additional users later (for example with `adduser`), and do not work as `root`. If Ubuntu opens as `root`, follow [WSL troubleshooting](./troubleshooting.md#troubleshooting-wsl) rather than creating a new user.
 
 2. In **PowerShell**, check:
 
@@ -70,9 +72,15 @@ Use **PowerShell** to install Windows tools and **Ubuntu (WSL)** for project com
        sudo apt-get update
        sudo apt-get install git build-essential
 
-5. Install [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/), start it, and enable Ubuntu under **Settings → Resources → WSL Integration**. See [Docker's WSL guide](https://docs.docker.com/desktop/features/wsl/).
+5. Install [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/) on Windows (not inside Ubuntu) and start it. In Docker Desktop, check **both** of these settings, then click **Apply & restart**. See [Docker's WSL guide](https://docs.docker.com/desktop/features/wsl/).
+   - **Settings → General → Use the WSL 2 based engine** is checked.
+   - **Settings → Resources → WSL Integration**: the toggle next to **Ubuntu** is on. This is a separate switch below the "Enable integration with my default WSL distro" checkbox, and it is easy to miss.
 
-6. In VS Code, install the **WSL** extension. Keep project repositories in Ubuntu's home directory, rather than under `/mnt/c`.
+   Docker Desktop must be running whenever you use Docker. In **PowerShell**, `wsl --list --verbose` should now also list `docker-desktop` as `Running`.
+
+6. In VS Code, install the **WSL** extension. Keep project repositories in Ubuntu's home directory (`/home/YOUR_LINUX_USERNAME`), not in Windows folders such as `C:\Users\...` (which Ubuntu sees as `/mnt/c/Users/...`). Code under `/mnt/c` is slow from Ubuntu and causes permission and line-ending problems.
+
+7. Open projects from **Ubuntu** by running `code .` in the project folder. The bottom left corner of VS Code should say **WSL: Ubuntu**. Do not open an Ubuntu repository through a Windows path (`\\wsl$\...` or `\\wsl.localhost\...`) in a Windows VS Code window, and do not edit a repository stored under `/mnt/c` from Ubuntu.
 
 </div>
 
@@ -87,7 +95,7 @@ Use **PowerShell** to install Windows tools and **Ubuntu (WSL)** for project com
     make --version
     docker run --rm hello-world
 
-The first three commands should print version information. Docker should print a success message.
+The first three commands should print version information. Docker should print a message starting with `Hello from Docker!`. If it says it cannot connect to the Docker daemon, open Docker Desktop and wait until it reports that the engine is running; see [troubleshooting](./troubleshooting.md#error-cannot-connect-to-the-docker-daemon-or-docker-command-not-found-in-wsl) if that does not help.
 
 </div>
 
@@ -137,6 +145,8 @@ Use login nodes for light file editing, transfers, and submitting or monitoring 
 
 Once resources are allocated, run `hostname` to confirm you are on a compute node, then check `git --version`. Keep this compute session open for the project setup below.
 
+**Not added to a Slurm account yet?** If `srun` fails with `Invalid account or account/partition combination specified`, run `sinfo` on the login node. If `ssh fe.ds` worked and `sinfo` prints a table of partitions (such as `general`), your cluster account and SSH keys are set up correctly; you just have not been added to a Slurm account yet, so you cannot request resources. **This is okay and counts as completing this check.** Let your TA know, and clinic staff will add you to your project's Slurm account. Until then, clone your repository on the login node; run Claude Code and project code only once you can get a compute node. If `ssh fe.ds` or `sinfo` fails, see [cluster troubleshooting](./troubleshooting.md#troubleshooting-cluster).
+
 </div>
 
 <div data-work-location="local" hidden markdown="1">
@@ -151,10 +161,11 @@ Run these commands **on your allocated compute node**:
 
 </div>
 
+    cd ~
     git clone YOUR_REPOSITORY_SSH_URL
     cd YOUR_REPOSITORY_NAME
 
-Follow the repository's README to configure its environment.
+Clone from your home directory (`cd ~`) or a folder inside it. Never clone into `~/.ssh`. Follow the repository's README to configure its environment.
 
 <div data-work-location="local" hidden markdown="1">
 
@@ -208,7 +219,18 @@ Use your team's documented data location on the cluster. If data must be transfe
 
 </div>
 
-Before week two, create a branch, make a small appropriate change, commit it, push it, and open a pull request. Ask your TA for help or use the [Git branching tutorial](https://learngitbranching.js.org/?locale=en_US).
+<h3 id="practice-the-pull-request-workflow">Practice the pull request workflow</h3>
+
+Clinic work is submitted as pull requests. Before week two, practice the loop by adding your name to your project's README:
+
+1. Create a branch, for example `git checkout -b add-YOUR_NAME-contributor`.
+2. Open `README.md` and add your name under a `## Contributors` heading. If the heading does not exist yet, add it at the bottom of the file.
+3. Commit the change and push your branch to GitHub.
+4. Open a pull request into the main branch and request a review from your TA.
+
+**Check:** Your pull request is open on GitHub with your TA requested as a reviewer.
+
+If a teammate's pull request is merged first, yours may show a merge conflict because you both edited the same list. That is good practice too: update your branch from `main`, keep both names, and push again. Ask your TA for help or use the [Git branching tutorial](https://learngitbranching.js.org/?locale=en_US).
 
 <h2 id="4-set-up-claude-code">4. Set up Claude Code</h2>
 
