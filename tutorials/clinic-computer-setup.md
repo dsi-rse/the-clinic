@@ -166,6 +166,36 @@ If it uses a devcontainer, install VS Code's **Dev Containers** extension and ch
 
 **Check:** Confirm the project's environment starts.
 
+<h3 id="python-interpreter">Set up a Python interpreter</h3>
+
+An interpreter is the program that runs Python code; an environment is an interpreter plus a set of installed packages. VS Code calls choosing an environment "selecting an interpreter." You need one for:
+1. Running Python scripts.
+2. Executing Jupyter notebooks.
+3. Editor features in VS Code, such as autocomplete, go to definition, highlighting errors and linting issues, and using the Run And Debug VS Code feature. VS Code can only check your code against the packages in the environment you select.
+
+#### How to run Python scripts
+Python scripts should always be run inside of the Docker container, using a command like: `docker compose run --rm {project name} uv run my_python_script.py`, where `{project name}` is the service name in your `docker-compose.yaml`, or through a convenient `make` command to shorthand the longer command. 
+
+You may also run from a terminal running inside the Docker container (started using `make run-interactive`), in which case `uv run my_python_script.py` is enough.
+
+#### How to select an interpreter for Jupyter notebooks and editor features
+There are two ways to select an appropriate interpreter for notebooks and editor features.
+
+**First method: Virtual environment with uv, outside of Docker.** Follow these steps:
+1. Install uv, following the instructions [here](https://docs.astral.sh/uv/getting-started/installation/). If you are using Windows, you should install uv in WSL.
+2. In a terminal inside your project directory (not in the Docker container), run `uv sync --python 3.12`. This creates a virtual environment in `.venv`, downloading Python 3.12 if needed.
+3. Select the interpreter for editor features: open the Command Palette (`Cmd+Shift+P` on Mac, `Ctrl+Shift+P` on Windows), select `Python: Select Interpreter`, and choose the interpreter with a name like `{project name} (3.12.*) ./.venv/bin/python`.
+4. Select the interpreter for a Jupyter notebook in VS Code: If you do not have an interpreter selected, there will be a `Select Kernel` option in the top-right of your notebook. Click it, click `Python Environments...` and select the interpreter with a name like `{project name} (3.12.*) ./.venv/bin/python`.
+
+**Second method: Attach VS Code to a running Docker container.** Follow these steps (requires the Dev Containers extension):
+1. In a terminal inside your project directory, run `make run-interactive`. This will start an interactive session inside the Docker container. Leave this terminal open: when you exit it, the container is deleted and VS Code disconnects.
+2. Click the `><` symbol in the bottom-left of your VS Code window and select `Attach to Running Container`. If a warning message appears, select `Got it`.
+3. Select the container: There should be only one container to select in the dropdown. If there are multiple, select the one that contains the name of your project. This will open a new VS Code window with `>< Container {project name}` in the bottom left corner.
+4. The first time you do this for this project, a project folder will not be selected. Click the file explorer icon in the top left, click **Open Folder**, delete the default (probably `/root/`) and type `/project/` and hit enter.
+5. Also the first time, install the Python and Jupyter extensions in the container: open the Extensions view, find them under `Local - Installed` (they will show as disabled), and install each one in the container.
+6. Select the interpreter for editor features: open the Command Palette (`Cmd+Shift+P` on Mac, `Ctrl+Shift+P` on Windows), select `Python: Select Interpreter`, and choose the interpreter with a name like `Python 3.12.* /opt/venv/bin/python` (not `./.venv/bin/python`).
+7. Select the interpreter for a Jupyter notebook in VS Code: If you do not have an interpreter selected, there will be a `Select Kernel` option in the top-right of your notebook. Click it, click `Python Environments...` and select the interpreter with a name like `Python 3.12.* /opt/venv/bin/python` (not `./.venv/bin/python`).
+
 </div>
 
 <div data-work-location="cluster" hidden markdown="1">
