@@ -28,8 +28,8 @@ This document has sections for different tools used in the DSI clinic. Each one 
 ### Common Errors
 
 #### Error:  `srun: error: Unable to allocate resources: Invalid account or account/partition combination specified`
-Cause: You do not have permission to use the partition you requested from. 
-<br>Solution: Most likely you need to email techstaff@cs.uchicago.edu requesting access to compute nodes. Otherwise check that you are requesting the correct partition (currently there is only `dev` and `general`. The default if unspecified is the `dev` partition).
+Cause: You do not have permission to use the partition you requested from. Most often you have not been added to a Slurm account yet.
+<br>Solution: First check that you can log in (`ssh fe.ds`) and that `sinfo` prints a table of partitions. If both work, your cluster account is fine and you just have not been added to a Slurm account. For clinic students this is expected early in the quarter: let your TA know, and clinic staff will add you to your project's Slurm account. Outside the clinic, email techstaff@cs.uchicago.edu requesting access to compute nodes. Otherwise check that you are requesting the correct partition (currently there is only `dev` and `general`. The default if unspecified is the `dev` partition).
 
 #### Error: `CUDA out of memory`
 Cause: The GPU you were using ran out of RAM.
@@ -50,6 +50,10 @@ Symptom: VS code fails to connect to login node
 #### Error: `git@github.com: Permission denied (publickey). fatal: Could not read from remote repository.`
 Cause: GitHub can not access a private key that matches the public key stored on GitHub.
 <br>Solution: If you are on the cluster, make sure that you are forwarding your ssh agent. `ssh-add -l` should return the appropriate key. If no identities are found, your ssh-agent has no identities or is not being forwarded. If `ssh-add -l` locally also returns no identities, you must run `ssh-add PATH_TO_KEY` as specified in the [ssh github cluster doc](./ssh_github_cluster.md). If the correct identity is found locally, make sure your ssh config matches the one in this document. Finally make sure you have added the appropriate public key to your GitHub account.
+
+#### Error: `ssh -T git@github.com` fails with `Permission denied (publickey)` but `git` commands work
+Cause: Your key has a custom file name (not a default like `id_ed25519`), so plain `ssh` does not know to use it.
+<br>Solution: Add a `Host github.com` entry with `IdentityFile` pointing at your key to `~/.ssh/config`, as described in [Add your key to GitHub](./ssh_github_cluster.md#add-your-key-to-github).
 
 #### Error: `Could not open a connection to your authentication agent.`
 <br>Solution: Run "eval `ssh-agent -s`"
@@ -120,10 +124,24 @@ Symptom: You can see your `Box` folder in File Explorer, but listing it from WSL
 <br>Cause: Box Drive creates `Box` as a Windows reparse point rather than a normal folder, and WSL cannot follow it through the `/mnt/c` mount. A `DATA_DIR` pointed anywhere under `/mnt/c/.../Box` will never work.
 <br>Solution: Mount the Box folder directly at its own mount point, as described in the [Box on Windows (WSL) doc](./box-wsl.md).
 
+#### Error: `Cannot connect to the Docker daemon` or `docker` command not found in WSL
+Symptom: `docker --version` may work, but `docker run --rm hello-world` fails with `Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?`, or Ubuntu says the `docker` command could not be found in this WSL 2 distro.
+<br>Cause: Either the Docker engine is not running, or Docker Desktop is not connected to your Ubuntu distro.
+<br>Solution:
+1. Open the Docker Desktop app on Windows and wait until the bottom left corner says the engine is running. Docker Desktop must be running whenever you use Docker.
+1. In PowerShell, run `wsl -l -v`. You should see `docker-desktop` with state `Running`.
+1. In Docker Desktop, check **Settings → General → Use the WSL 2 based engine**, and turn on the **Ubuntu** toggle under **Settings → Resources → WSL Integration**. The Ubuntu toggle is separate from the "Enable integration with my default WSL distro" checkbox. Click **Apply & restart**.
+1. Close and reopen your Ubuntu terminal, then run `docker run --rm hello-world` again.
+
 ### Guides and Tips
 
+#### My project is slow, has permission errors, or VS Code acts strangely
+Cause: Usually your files are on the "wrong side". For example, the repository was cloned into a Windows folder (`/mnt/c/...`) and opened from WSL, or a WSL repository was opened through a `\\wsl$\...` path in a Windows VS Code window.
+<br>Solution: Clone your repositories inside WSL (`cd ~` in Ubuntu, then `git clone ...`) and open them by running `code .` from an Ubuntu terminal. VS Code should say **WSL: Ubuntu** in the bottom left. See the [Unix Command Line Terminal step of the setup doc](./clinic-computer-setup.md#unix-command-line-terminal) (choose **Windows** and **Local computer**).
+
 #### Create a New User for WSL
-If for some reason your WSL instance has no user accounts (this should not happen but sometimes does):
+If for some reason your WSL instance has no user accounts (this should not happen but sometimes does). **Only do this if `ls /home` shows no user directory.** If you already created a user when Ubuntu first started, do not make another one; instead [update the default user](#update-default-user-for-wsl). Having multiple users splits your files and SSH keys across different home directories.
+
 1. In powershell launch wsl as root: `wsl -u root`
 1. `adduser USERNAME` where `USERNAME` is the username you would like to use (and should replace `USERNAME` in all following steps). You can skip adding a password by typing enter. If you add a password, note that the cursor will not move as you type, but it is still working.
 1. `usermod -aG sudo USERNAME`

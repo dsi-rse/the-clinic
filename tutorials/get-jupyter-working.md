@@ -32,7 +32,7 @@ If you haven't already, make sure that you have a local installation of [Microma
 
 ## Step 2: Start a Slurm node
 
-Use `srun` (see [Slurm full instructions](https://howto.cs.uchicago.edu/slurm)) like this:
+Use `srun` (see [DSI cluster interactive session instructions](https://cluster-policy.ds.uchicago.edu/using-the-cluster/interactive-sessions/)) like this:
 
 ```
 > srun -p general --gres=gpu:1 --pty -t 12:00:00 bash

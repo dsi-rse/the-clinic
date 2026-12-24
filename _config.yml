@@ -13,6 +13,9 @@ title: University of Chicago Data Science Clinic
 description: Webpage for the University of Chicago Data Science Clinic
 url: "https://clinic.ds.uchicago.edu"
 baseurl: ""
+# Lets jekyll-github-metadata skip asking git for the origin remote, which
+# fails inside Docker (host-owned bind mount, or a git worktree).
+repository: dsi-rse/the-clinic
 
 
 # Sitemap configuration
