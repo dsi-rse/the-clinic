@@ -53,7 +53,7 @@ Cause: GitHub can not access a private key that matches the public key stored on
 
 #### Error: `ssh -T git@github.com` fails with `Permission denied (publickey)` but `git` commands work
 Cause: Your key has a custom file name (not a default like `id_ed25519`), so plain `ssh` does not know to use it.
-<br>Solution: Add a `Host github.com` entry with `IdentityFile` pointing at your key to `~/.ssh/config`, as described in [step 2 of the SSH doc](./ssh_github_cluster.md#2-add-the-public-key-to-github).
+<br>Solution: Add a `Host github.com` entry with `IdentityFile` pointing at your key to `~/.ssh/config`, as described in [Add your key to GitHub](./ssh_github_cluster.md#add-your-key-to-github).
 
 #### Error: `Could not open a connection to your authentication agent.`
 <br>Solution: Run "eval `ssh-agent -s`"
@@ -137,7 +137,7 @@ Symptom: `docker --version` may work, but `docker run --rm hello-world` fails wi
 
 #### My project is slow, has permission errors, or VS Code acts strangely
 Cause: Usually your files are on the "wrong side". For example, the repository was cloned into a Windows folder (`/mnt/c/...`) and opened from WSL, or a WSL repository was opened through a `\\wsl$\...` path in a Windows VS Code window.
-<br>Solution: Clone your repositories inside WSL (`cd ~` in Ubuntu, then `git clone ...`) and open them by running `code .` from an Ubuntu terminal. VS Code should say **WSL: Ubuntu** in the bottom left. See [step 1 of the setup doc](./clinic-computer-setup.md#1-install-local-tools) (choose Windows and Local computer).
+<br>Solution: Clone your repositories inside WSL (`cd ~` in Ubuntu, then `git clone ...`) and open them by running `code .` from an Ubuntu terminal. VS Code should say **WSL: Ubuntu** in the bottom left. See the [Unix Command Line Terminal step of the setup doc](./clinic-computer-setup.md#unix-command-line-terminal) (choose **Windows** and **Local computer**).
 
 #### Create a New User for WSL
 If for some reason your WSL instance has no user accounts (this should not happen but sometimes does). **Only do this if `ls /home` shows no user directory.** If you already created a user when Ubuntu first started, do not make another one; instead [update the default user](#update-default-user-for-wsl). Having multiple users splits your files and SSH keys across different home directories.
